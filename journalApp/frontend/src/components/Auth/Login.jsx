@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import AuthLayout from './AuthLayout';
 import useAuth from '../../hooks/useAuth';
 import { getErrorMessage } from '../../services/api';
 
@@ -37,21 +38,20 @@ export default function Login() {
     };
 
     return (
-        <div className="fb-layout-container">
-            {/* Left Column: Brand Message */}
-            <div className="fb-brand-section">
-                <h1 className="fb-logo">JournalFlow</h1>
-                <p className="fb-subtitle">
-                    Log in to continue writing your journal, track your thoughts, and capture your daily memories.
-                </p>
-            </div>
-
-            {/* Right Column: Form Card */}
-            <div className="fb-form-container">
-                <section className="card fb-card">
-                    <form className="fb-form" onSubmit={onSubmit}>
-                        <div className="input-wrapper">
+        <AuthLayout
+            eyebrow="Welcome back"
+            title="Log in to continue writing"
+            description="Pick up where you left off and revisit your private entries."
+            linkText="Create account"
+            linkTo="/register"
+        >
+                <section className="auth-card" aria-labelledby="auth-card-title">
+                    <h2 id="auth-card-title" className="auth-card__title">Sign in</h2>
+                    <form className="auth-form" onSubmit={onSubmit}>
+                        <div className="auth-field">
+                            <label htmlFor="login-email">Email address</label>
                             <input
+                                id="login-email"
                                 type="email"
                                 name="email"
                                 value={form.email}
@@ -61,8 +61,10 @@ export default function Login() {
                             />
                         </div>
 
-                        <div className="input-wrapper">
+                        <div className="auth-field">
+                            <label htmlFor="login-password">Password</label>
                             <input
+                                id="login-password"
                                 type="password"
                                 name="password"
                                 value={form.password}
@@ -72,22 +74,18 @@ export default function Login() {
                             />
                         </div>
 
-                        {error && <p className="message message--error fb-error">{error}</p>}
+                        {error && <p className="auth-error" role="alert">{error}</p>}
 
-                        <button className="btn btn--primary fb-login-btn" type="submit" disabled={loading}>
-                            {loading ? 'Logging in...' : 'Log In'}
+                        <button className="auth-submit" type="submit" disabled={loading}>
+                            {loading ? 'Logging in...' : 'Sign in'}
                         </button>
                     </form>
 
-                    <div className="fb-divider"></div>
-
-                    <div className="fb-register-action">
-                        <Link to="/register" className="btn fb-register-btn">
-                            Create new account
-                        </Link>
-                    </div>
+                    <p className="auth-switch">
+                        New to JournalFlow?{' '}
+                        <Link to="/register">Create an account</Link>
+                    </p>
                 </section>
-            </div>
-        </div>
+        </AuthLayout>
     );
 }
