@@ -14,9 +14,12 @@ public class MongoDBConfig {
     @Value("${spring.data.mongodb.uri}")
     private String mongoUri;
 
+    @Value("${spring.data.mongodb.database:journaldb}")
+    private String databaseName;
+
     @Bean
     public MongoDatabaseFactory mongoDatabaseFactory() {
-        return new SimpleMongoClientDatabaseFactory(MongoClients.create(mongoUri), "journaldb");
+        return new SimpleMongoClientDatabaseFactory(MongoClients.create(mongoUri), databaseName);
     }
 
     @Bean
