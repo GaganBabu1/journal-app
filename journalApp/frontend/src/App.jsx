@@ -7,13 +7,14 @@ import DashboardPage from './pages/DashboardPage';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import ReflectionsPage from './pages/ReflectionsPage';
 
 function App() {
 	const { pathname } = useLocation();
 	const isHomePage = pathname === '/';
 	const isAuthPage = pathname === '/login' || pathname === '/register';
 	const isEditorPage = pathname === '/journals/new' || /^\/journals\/[^/]+\/edit$/.test(pathname);
-	const isWorkspacePage = pathname === '/dashboard' || pathname.startsWith('/journals/');
+	const isWorkspacePage = pathname === '/dashboard' || pathname.startsWith('/journals/') || pathname === '/reflections';
 
 	return (
 		<div className={`app-shell${isHomePage ? ' app-shell--landing' : ''}${isAuthPage ? ' app-shell--auth' : ''}${isWorkspacePage ? ' app-shell--workspace' : ''}`}>
@@ -29,6 +30,14 @@ function App() {
 						element={
 							<ProtectedRoute>
 								<DashboardPage />
+							</ProtectedRoute>
+						}
+					/>
+					<Route
+						path="/reflections"
+						element={
+							<ProtectedRoute>
+								<ReflectionsPage />
 							</ProtectedRoute>
 						}
 					/>
