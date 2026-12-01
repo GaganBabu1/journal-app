@@ -18,6 +18,8 @@ function App() {
 	return (
 		<div className={`app-shell${isHomePage ? ' app-shell--landing' : ''}${isAuthPage ? ' app-shell--auth' : ''}${isWorkspacePage ? ' app-shell--workspace' : ''}`}>
 			{!isHomePage && !isAuthPage && !isEditorPage && <Navigation />}
+		<div className={`app-shell${isAuthPage ? ' app-shell--auth' : ''}${isWorkspacePage ? ' app-shell--workspace' : ''}`}>
+			{!isAuthPage && !isEditorPage && <Navigation />}
 			<main className="app-main">
 				<Routes>
 					<Route path="/" element={<HomePage />} />

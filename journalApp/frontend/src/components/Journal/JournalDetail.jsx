@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getErrorMessage } from '../../services/api';
 import journalService from '../../services/journalService';
+import '../../styles/workspace.css';
 
 function formatDate(value) {
 	if (!value) {
@@ -47,37 +48,40 @@ export default function JournalDetail() {
 	};
 
 	if (loading) {
-		return <p className="message">Loading entry...</p>;
+		return <p className="workspace-status workspace-detail-status">Loading entry...</p>;
 	}
 
 	if (error) {
-		return <p className="message message--error">{error}</p>;
+		return <p className="workspace-error workspace-detail-status" role="alert">{error}</p>;
 	}
 
 	if (!entry) {
-		return <p className="message">Entry not found.</p>;
+		return <p className="workspace-status workspace-detail-status">Entry not found.</p>;
 	}
 
 	return (
-		<article className="card">
-			<div className="section-head">
-				<div>
-					<h2>{entry.title || 'Untitled entry'}</h2>
-					<p className="journal-date">{formatDate(entry.updatedAt || entry.createdAt)}</p>
-				</div>
-				<div className="card-actions">
-					<Link className="btn btn--secondary" to={`/journals/${id}/edit`}>
-						Edit
-					</Link>
-					<button type="button" className="btn btn--danger" onClick={onDelete}>
-						Delete
-					</button>
-					<Link className="btn btn--ghost" to="/dashboard">
-						Back
-					</Link>
-				</div>
-			</div>
-			<p className="entry-content">{entry.content}</p>
-		</article>
+		<div className="workspace-detail-page">
+			<article className="workspace-detail-sheet">
+				<header className="workspace-detail-header">
+					<div>
+						<p className="workspace-writing-date">Journal entry</p>
+						<h1>{entry.title || 'Untitled entry'}</h1>
+						<p className="workspace-detail-date">{formatDate(entry.updatedAt || entry.createdAt)}</p>
+					</div>
+					<div className="workspace-detail-actions">
+						<Link to={`/journals/${id}/edit`} className="workspace-secondary-button">
+							Edit
+						</Link>
+						<button type="button" className="workspace-delete" onClick={onDelete}>
+							Delete
+						</button>
+					</div>
+				</header>
+				<div className="workspace-detail-content">{entry.content}</div>
+				<footer className="workspace-detail-footer">
+					<Link to="/dashboard">← Back to entries</Link>
+				</footer>
+			</article>
+		</div>
 	);
 }
