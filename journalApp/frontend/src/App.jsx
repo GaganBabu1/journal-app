@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Navigation from './components/Navigation';
 import ProtectedRoute from './components/Auth/ProtectedRoute';
 import JournalDetail from './components/Journal/JournalDetail';
@@ -9,9 +9,12 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 
 function App() {
+	const { pathname } = useLocation();
+	const isAuthPage = pathname === '/login' || pathname === '/register';
+
 	return (
-		<div className="app-shell">
-			<Navigation />
+		<div className={`app-shell${isAuthPage ? ' app-shell--auth' : ''}`}>
+			{!isAuthPage && <Navigation />}
 			<main className="app-main">
 				<Routes>
 					<Route path="/" element={<HomePage />} />

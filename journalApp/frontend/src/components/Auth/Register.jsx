@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import AuthLayout from './AuthLayout';
 import useAuth from '../../hooks/useAuth';
 import { getErrorMessage } from '../../services/api';
 
@@ -47,25 +48,20 @@ export default function Register() {
     };
 
     return (
-        <div className="fb-layout-container">
-            {/* Left Column: Brand Message */}
-            <div className="fb-brand-section">
-                <h1 className="fb-logo">JournalFlow</h1>
-                <p className="fb-subtitle">
-                    Start tracking your days, capture your inner thoughts, and maintain a private digital diary with your own personal layout.
-                </p>
-            </div>
-
-            {/* Right Column: Form Card */}
-            <div className="fb-form-container">
-                <section className="card fb-card">
-                    <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: '#1e293b', textAlign: 'center' }}>
-                        Create a New Account
-                    </h2>
-                    
-                    <form className="fb-form" onSubmit={onSubmit}>
-                        <div className="input-wrapper">
+        <AuthLayout
+            eyebrow="Private by default"
+            title="Start your quiet daily journal"
+            description="Capture your thoughts in seconds and keep your personal archive searchable across years."
+            linkText="Sign in"
+            linkTo="/login"
+        >
+                <section className="auth-card" aria-labelledby="auth-card-title">
+                    <h2 id="auth-card-title" className="auth-card__title">Create a new account</h2>
+                    <form className="auth-form" onSubmit={onSubmit}>
+                        <div className="auth-field">
+                            <label htmlFor="register-name">Full name</label>
                             <input
+                                id="register-name"
                                 type="text"
                                 name="name"
                                 value={form.name}
@@ -75,8 +71,10 @@ export default function Register() {
                             />
                         </div>
 
-                        <div className="input-wrapper">
+                        <div className="auth-field">
+                            <label htmlFor="register-email">Email address</label>
                             <input
+                                id="register-email"
                                 type="email"
                                 name="email"
                                 value={form.email}
@@ -86,8 +84,10 @@ export default function Register() {
                             />
                         </div>
 
-                        <div className="input-wrapper">
+                        <div className="auth-field">
+                            <label htmlFor="register-password">New password</label>
                             <input
+                                id="register-password"
                                 type="password"
                                 name="password"
                                 value={form.password}
@@ -97,8 +97,10 @@ export default function Register() {
                             />
                         </div>
 
-                        <div className="input-wrapper">
+                        <div className="auth-field">
+                            <label htmlFor="register-confirm-password">Confirm password</label>
                             <input
+                                id="register-confirm-password"
                                 type="password"
                                 name="confirmPassword"
                                 value={form.confirmPassword}
@@ -108,22 +110,18 @@ export default function Register() {
                             />
                         </div>
 
-                        {error && <p className="message message--error fb-error">{error}</p>}
+                        {error && <p className="auth-error" role="alert">{error}</p>}
 
-                        <button className="btn btn--primary fb-login-btn" type="submit" disabled={loading}>
-                            {loading ? 'Creating account...' : 'Sign Up'}
+                        <button className="auth-submit" type="submit" disabled={loading}>
+                            {loading ? 'Creating account...' : 'Create account'}
                         </button>
                     </form>
 
-                    <div className="fb-divider"></div>
-
-                    <div className="fb-register-action">
-                        <Link to="/login" className="btn fb-register-btn" style={{ backgroundColor: '#4b5563' }}>
-                            Already have an account?
-                        </Link>
-                    </div>
+                    <p className="auth-switch">
+                        Already have an account?{' '}
+                        <Link to="/login">Sign in</Link>
+                    </p>
                 </section>
-            </div>
-        </div>
+        </AuthLayout>
     );
 }
