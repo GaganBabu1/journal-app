@@ -32,7 +32,7 @@ describe('Login', () => {
 			</MemoryRouter>
 		);
 
-		await userEvent.click(screen.getByRole('button', { name: 'Log In' }));
+		await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
 		expect(screen.getByText('Email and password are required.')).toBeInTheDocument();
 		expect(mockLogin).not.toHaveBeenCalled();
@@ -48,7 +48,7 @@ describe('Login', () => {
 
 		await userEvent.type(screen.getByPlaceholderText('Email address'), 'a@b.com');
 		await userEvent.type(screen.getByPlaceholderText('Password'), 'secret123');
-		await userEvent.click(screen.getByRole('button', { name: 'Log In' }));
+		await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
 		expect(mockLogin).toHaveBeenCalledWith('a@b.com', 'secret123');
 		expect(mockNavigate).toHaveBeenCalledWith('/dashboard');

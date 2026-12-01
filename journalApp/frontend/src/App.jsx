@@ -16,6 +16,11 @@ function App() {
 	return (
 		<div className={`app-shell${isWorkspacePage ? ' app-shell--workspace' : ''}`}>
 			{!isEditorPage && <Navigation />}
+	const isAuthPage = pathname === '/login' || pathname === '/register';
+
+	return (
+		<div className={`app-shell${isAuthPage ? ' app-shell--auth' : ''}`}>
+			{!isAuthPage && <Navigation />}
 			<main className="app-main">
 				<Routes>
 					<Route path="/" element={<HomePage />} />
