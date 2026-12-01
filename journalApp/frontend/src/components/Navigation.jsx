@@ -15,7 +15,7 @@ export default function Navigation() {
     return (
         <header className={isAuthenticated ? 'workspace-nav' : 'top-nav'}>
             <div className={isAuthenticated ? 'workspace-nav__inner' : 'top-nav__inner'}>
-                <Link to="/" className={isAuthenticated ? 'workspace-nav__brand' : 'brand'}>
+                <Link to={isAuthenticated ? '/dashboard' : '/'} className={isAuthenticated ? 'workspace-nav__brand' : 'brand'}>
                     JournalFlow
                 </Link>
 
@@ -33,6 +33,12 @@ export default function Navigation() {
                                 className={`workspace-nav__link${pathname === '/journals/new' ? ' is-active' : ''}`}
                             >
                                 New entry
+                            </Link>
+                            <Link
+                                to="/reflections"
+                                className={`workspace-nav__link${pathname === '/reflections' ? ' is-active' : ''}`}
+                            >
+                                Reflections
                             </Link>
                         </>
                     ) : (
