@@ -1,8 +1,10 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
+import '../styles/workspace.css';
 
 export default function Navigation() {
     const navigate = useNavigate();
+    const { pathname } = useLocation();
     const { isAuthenticated, user, logout } = useAuth();
 
     const handleLogout = () => {
@@ -11,22 +13,27 @@ export default function Navigation() {
     };
 
     return (
-        <header className="top-nav">
-            <div className="top-nav__inner">
-                {/* Brand Name matching the custom blue layout aesthetic */}
-                <Link to="/" className="brand">
+        <header className={isAuthenticated ? 'workspace-nav' : 'top-nav'}>
+            <div className={isAuthenticated ? 'workspace-nav__inner' : 'top-nav__inner'}>
+                <Link to="/" className={isAuthenticated ? 'workspace-nav__brand' : 'brand'}>
                     JournalFlow
                 </Link>
 
-                <nav className="top-nav__links">
+                <nav className={isAuthenticated ? 'workspace-nav__links' : 'top-nav__links'}>
                     {isAuthenticated ? (
                         <>
-                            <Link to="/dashboard" className="nav-link">Dashboard</Link>
-                            <Link to="/journals/new" className="nav-link">New Entry</Link>
-                            <span className="user-pill">{user?.name || user?.email || 'User'}</span>
-                            <button type="button" className="nav-logout-btn" onClick={handleLogout}>
-                                Logout
-                            </button>
+                            <Link
+                                to="/dashboard"
+                                className={`workspace-nav__link${pathname === '/dashboard' || pathname.startsWith('/journals/') ? ' is-active' : ''}`}
+                            >
+                                Entries
+                            </Link>
+                            <Link
+                                to="/journals/new"
+                                className={`workspace-nav__link${pathname === '/journals/new' ? ' is-active' : ''}`}
+                            >
+                                New entry
+                            </Link>
                         </>
                     ) : (
                         <>
@@ -35,6 +42,14 @@ export default function Navigation() {
                         </>
                     )}
                 </nav>
+                {isAuthenticated ? (
+                    <div className="workspace-nav__account">
+                        <span className="workspace-nav__user">{user?.name || user?.email || 'User'}</span>
+                        <button type="button" className="workspace-nav__logout" onClick={handleLogout}>
+                            Log out
+                        </button>
+                    </div>
+                ) : null}
             </div>
         </header>
     );

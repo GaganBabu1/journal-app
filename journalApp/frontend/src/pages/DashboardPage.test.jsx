@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
@@ -35,7 +35,7 @@ describe('DashboardPage', () => {
 		});
 	});
 
-	it('loads entries on mount and renders list', () => {
+	it('loads entries on mount and renders the archive', () => {
 		render(
 			<MemoryRouter>
 				<DashboardPage />
@@ -44,8 +44,26 @@ describe('DashboardPage', () => {
 
 		expect(mockLoadEntries).toHaveBeenCalledWith({});
 		expect(screen.getByText('First entry')).toBeInTheDocument();
-		expect(screen.getByText(/Showing page/i)).toBeInTheDocument();
-		expect(screen.getByText(/1 total entries/i)).toBeInTheDocument();
+		expect(screen.getByRole('heading', { name: 'Journal entries' })).toBeInTheDocument();
+		expect(screen.getByText(/1\s+entry/i)).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: 'Read' })).toHaveAttribute('href', '/journals/1');
+	});
+
+	it('loads matching entries as the search query changes', async () => {
+		render(
+			<MemoryRouter>
+				<DashboardPage />
+			</MemoryRouter>
+		);
+
+		fireEvent.change(screen.getByRole('searchbox', { name: 'Search journal entries' }), {
+			target: { value: 'productive words ' },
+		});
+		expect(screen.getByRole('searchbox', { name: 'Search journal entries' })).toHaveValue('productive words ');
+
+		await waitFor(() => {
+			expect(mockLoadEntries).toHaveBeenLastCalledWith({ q: 'productive words' });
+		});
 	});
 
 	it('deletes an entry after confirmation', async () => {

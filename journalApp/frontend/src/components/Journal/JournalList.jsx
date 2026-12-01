@@ -5,7 +5,9 @@ function formatDate(value) {
 		return 'No date';
 	}
 	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? 'Invalid date' : date.toLocaleString();
+	return Number.isNaN(date.getTime())
+		? 'Invalid date'
+		: date.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
 }
 
 function previewText(text, max = 180) {
@@ -17,30 +19,37 @@ function previewText(text, max = 180) {
 
 export default function JournalList({ entries, loading, onDelete }) {
 	if (loading) {
-		return <p className="message">Loading entries...</p>;
+		return <p className="workspace-status">Loading entries...</p>;
 	}
 
 	if (!entries.length) {
-		return <p className="message">No entries found. Start with your first journal entry.</p>;
+		return (
+			<section className="workspace-empty">
+				<h2>No entries yet</h2>
+				<p>Start a new entry and give your thoughts a place to land.</p>
+				<Link to="/journals/new" className="workspace-primary-button">
+					Write your first entry
+				</Link>
+			</section>
+		);
 	}
 
 	return (
-		<div className="journal-grid">
+		<div className="workspace-entry-stack">
 			{entries.map((entry) => (
-				<article className="card journal-card" key={entry.id}>
-					<h3>{entry.title || 'Untitled entry'}</h3>
-					<p className="journal-date">{formatDate(entry.updatedAt || entry.createdAt)}</p>
-					<p>{previewText(entry.content)}</p>
-					<div className="card-actions">
-						<Link className="btn btn--ghost" to={`/journals/${entry.id}`}>
-							View
-						</Link>
-						<Link className="btn btn--secondary" to={`/journals/${entry.id}/edit`}>
-							Edit
+				<article className="workspace-entry-card" key={entry.id}>
+					<div className="workspace-entry-card__heading">
+						<h2>{entry.title || 'Untitled entry'}</h2>
+						<time>{formatDate(entry.updatedAt || entry.createdAt)}</time>
+					</div>
+					<p className="workspace-entry-card__excerpt">{previewText(entry.content)}</p>
+					<div className="workspace-entry-card__actions">
+						<Link to={`/journals/${entry.id}`}>
+							Read
 						</Link>
 						<button
 							type="button"
-							className="btn btn--danger"
+							className="workspace-delete"
 							onClick={() => onDelete(entry.id)}
 						>
 							Delete
