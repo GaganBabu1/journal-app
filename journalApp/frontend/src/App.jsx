@@ -58,7 +58,7 @@ function App() {
 					<Route path="*" element={<Navigate to="/dashboard" replace />} />
 				</Routes>
 			</main>
-		</div>
+		</div> // closed
 	);
 }
 
