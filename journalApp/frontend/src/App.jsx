@@ -10,10 +10,14 @@ import RegisterPage from './pages/RegisterPage';
 
 function App() {
 	const { pathname } = useLocation();
+	const isHomePage = pathname === '/';
+	const isAuthPage = pathname === '/login' || pathname === '/register';
+	const isEditorPage = pathname === '/journals/new' || /^\/journals\/[^/]+\/edit$/.test(pathname);
+	const isWorkspacePage = pathname === '/dashboard' || pathname.startsWith('/journals/');
 
 	return (
-		<div className={`app-shell${pathname === '/' ? ' app-shell--landing' : ''}`}>
-			{pathname !== '/' && <Navigation />}
+		<div className={`app-shell${isHomePage ? ' app-shell--landing' : ''}${isAuthPage ? ' app-shell--auth' : ''}${isWorkspacePage ? ' app-shell--workspace' : ''}`}>
+			{!isHomePage && !isAuthPage && !isEditorPage && <Navigation />}
 			<main className="app-main">
 				<Routes>
 					<Route path="/" element={<HomePage />} />

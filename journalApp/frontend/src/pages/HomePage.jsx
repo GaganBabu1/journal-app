@@ -7,16 +7,19 @@ const previewEntries = [
     {
         title: 'Weekly check-in',
         date: 'June 4, 2026',
+        dateTime: '2026-06-04',
         excerpt: 'Energy and mood felt steadier after keeping mornings offline.',
     },
     {
         title: 'Notes from today',
         date: 'June 3, 2026',
+        dateTime: '2026-06-03',
         excerpt: 'Outlined the backend API milestones and next steps to finish.',
     },
     {
         title: 'Quiet evening reflection',
         date: 'June 2, 2026',
+        dateTime: '2026-06-02',
         excerpt: 'Captured a few thoughts before wrapping up the week.',
     },
 ];
@@ -65,11 +68,11 @@ export default function HomePage() {
                 </div>
             </header>
 
-            <div className="landing-main">
-                <section className="landing-container landing-hero">
+            <main className="landing-main">
+                <section className="landing-container landing-hero" aria-labelledby="landing-title">
                     <div className="landing-hero__copy">
                         <p className="landing-eyebrow">Private journal writing with no extra noise</p>
-                        <h1>Write and find your notes in one clear place</h1>
+                        <h1 id="landing-title">Write and find your notes in one clear place</h1>
                         <p className="landing-hero__description">
                             Keep your daily journal in a quiet, distraction-free space. Capture thoughts in seconds and revisit any memory whenever you need it.
                         </p>
@@ -111,7 +114,7 @@ export default function HomePage() {
                                     <article className="landing-entry" key={entry.title}>
                                         <div className="landing-entry__heading">
                                             <h3>{entry.title}</h3>
-                                            <time>{entry.date}</time>
+                                            <time dateTime={entry.dateTime}>{entry.date}</time>
                                         </div>
                                         <p>{entry.excerpt}</p>
                                     </article>
@@ -133,19 +136,17 @@ export default function HomePage() {
                         ))}
                     </div>
                 </section>
-            </div>
+            </main>
 
             <footer className="landing-footer">
                 <div className="landing-container landing-footer__inner">
                     <div className="landing-footer__identity">
-                        <Link to="/" className="landing-footer__brand">
-                            JournalFlow
-                        </Link>
+                        <span className="landing-footer__brand">JournalFlow</span>
                         <p>Private daily writing. Your entries stay yours.</p>
                         <p>© 2026 JournalFlow</p>
                     </div>
                     <nav className="landing-footer__links" aria-label="Footer navigation">
-                
+                        <a href="#how-it-works">How it works</a>
                         <Link to="/login">Sign in</Link>
                         <Link to="/register">Create account</Link>
                     </nav>
