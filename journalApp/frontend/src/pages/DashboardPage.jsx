@@ -3,13 +3,15 @@ import { Link } from 'react-router-dom';
 import JournalList from '../components/Journal/JournalList';
 import SearchBar from '../components/Journal/SearchBar';
 import useJournals from '../hooks/useJournals';
+import '../styles/workspace.css';
 
 export default function DashboardPage() {
     const { entries, meta, loading, error, loadEntries, deleteEntry } = useJournals();
     const [query, setQuery] = useState('');
 
     useEffect(() => {
-        loadEntries(query ? { q: query } : {});
+        const normalizedQuery = query.trim();
+        loadEntries(normalizedQuery ? { q: normalizedQuery } : {});
     }, [loadEntries, query]);
 
     const onSearch = (value) => {
@@ -26,44 +28,30 @@ export default function DashboardPage() {
     };
 
     return (
-        <div className="dash-container">
-            {/* Header Content Group */}
-            <header className="dash-header">
-                <div className="dash-header-title">
-                    <h2>Your Dashboard</h2>
-                    <p>View, search, and manage your private journal entries.</p>
+        <div className="workspace-dashboard">
+            <header className="workspace-dashboard__header">
+                <div className="workspace-dashboard__title">
+                    <h1>Journal entries</h1>
+                    <span className="workspace-count">
+                        {meta?.totalElements ?? entries.length} {meta?.totalElements === 1 || (!meta && entries.length === 1) ? 'entry' : 'entries'}
+                    </span>
                 </div>
-                <Link to="/journals/new" className="dash-new-btn">
-                    + New Entry
+                <Link to="/journals/new" className="workspace-primary-button">
+                    + New entry
                 </Link>
             </header>
 
-            {/* Filter Controls Row */}
-            <div className="dash-controls-card dash-search-container">
-                <SearchBar onSearch={onSearch} loading={loading} />
-            </div>
+            <SearchBar onSearch={onSearch} query={query} />
 
-            {/* Notifications & System Counters */}
             {error && (
-                <div className="dash-message-wrapper error-box">
-                    <p className="message message--error">{error}</p>
-                </div>
-            )}
-            
-            {meta && !error && (
-                <div className="dash-meta-bar">
-                    <p className="dash-meta-text">
-                        Showing page <strong>{meta.page + 1}</strong> of {Math.max(meta.totalPages, 1)} 
-                        <span className="dash-meta-divider">|</span> 
-                        <strong>{meta.totalElements}</strong> total entries
-                    </p>
+                <div className="workspace-error" role="alert">
+                    {error}
                 </div>
             )}
 
-            {/* Feed Listing Component Wrapper */}
-            <main className="dash-main-feed dash-feed-container">
+            <div className="workspace-entry-list">
                 <JournalList entries={entries} loading={loading} onDelete={onDelete} />
-            </main>
+            </div>
         </div>
     );
 }

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getErrorMessage } from '../../services/api';
 import journalService from '../../services/journalService';
+import JournalTopBar from './JournalTopBar';
+import '../../styles/workspace.css';
 
 export default function JournalForm() {
 	const navigate = useNavigate();
@@ -12,6 +14,7 @@ export default function JournalForm() {
 	const [loading, setLoading] = useState(isEditMode);
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState('');
+	const wordCount = form.content.trim() ? form.content.trim().split(/\s+/).length : 0;
 
 	useEffect(() => {
 		if (!isEditMode) {
@@ -70,47 +73,55 @@ export default function JournalForm() {
 	};
 
 	return (
-		<section className="card form-card">
-			<div className="section-head">
-				<h2>{isEditMode ? 'Edit Entry' : 'New Entry'}</h2>
-				<Link to={isEditMode ? `/journals/${id}` : '/dashboard'} className="btn btn--ghost">
-					Cancel
-				</Link>
-			</div>
-
+		<div className="workspace-editor">
+			<JournalTopBar isEditMode={isEditMode} />
 			{loading ? (
-				<p className="message">Loading entry...</p>
+				<p className="workspace-status workspace-editor__status">Loading entry...</p>
 			) : (
-				<form className="form-grid" onSubmit={onSubmit}>
-					<label>
-						Title
-						<input
-							name="title"
-							type="text"
-							value={form.title}
-							onChange={onChange}
-							placeholder="Entry title"
-						/>
-					</label>
+				<form className="workspace-writing-sheet" onSubmit={onSubmit}>
+					<p className="workspace-writing-date">
+						{new Date().toLocaleDateString(undefined, {
+							weekday: 'long',
+							month: 'long',
+							day: 'numeric',
+							year: 'numeric',
+						})}
+					</p>
+					<input
+						className="workspace-writing-title"
+						name="title"
+						type="text"
+						value={form.title}
+						onChange={onChange}
+						placeholder="Entry title..."
+						aria-label="Entry title"
+					/>
+					<hr className="workspace-writing-divider" />
+					<textarea
+						className="workspace-writing-content"
+						name="content"
+						value={form.content}
+						onChange={onChange}
+						rows={14}
+						placeholder="Start writing..."
+						aria-label="Entry content"
+					/>
 
-					<label>
-						Content
-						<textarea
-							name="content"
-							value={form.content}
-							onChange={onChange}
-							rows={10}
-							placeholder="Write your thoughts..."
-						/>
-					</label>
+					{error && <p className="workspace-error" role="alert">{error}</p>}
 
-					{error && <p className="message message--error">{error}</p>}
-
-					<button className="btn btn--primary" type="submit" disabled={submitting}>
-						{submitting ? 'Saving...' : 'Save Entry'}
-					</button>
+					<div className="workspace-writing-actions">
+						<p>{wordCount} {wordCount === 1 ? 'word' : 'words'}</p>
+						<div className="workspace-writing-actions__buttons">
+							<Link to={isEditMode ? `/journals/${id}` : '/dashboard'} className="workspace-secondary-button">
+								Cancel
+							</Link>
+							<button className="workspace-primary-button" type="submit" disabled={submitting}>
+								{submitting ? 'Saving...' : 'Save entry'}
+							</button>
+						</div>
+					</div>
 				</form>
 			)}
-		</section>
+		</div>
 	);
 }

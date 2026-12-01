@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Navigation from './components/Navigation';
 import ProtectedRoute from './components/Auth/ProtectedRoute';
 import JournalDetail from './components/Journal/JournalDetail';
@@ -9,9 +9,13 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 
 function App() {
+	const { pathname } = useLocation();
+	const isEditorPage = pathname === '/journals/new' || /^\/journals\/[^/]+\/edit$/.test(pathname);
+	const isWorkspacePage = pathname === '/dashboard' || pathname.startsWith('/journals/');
+
 	return (
-		<div className="app-shell">
-			<Navigation />
+		<div className={`app-shell${isWorkspacePage ? ' app-shell--workspace' : ''}`}>
+			{!isEditorPage && <Navigation />}
 			<main className="app-main">
 				<Routes>
 					<Route path="/" element={<HomePage />} />
