@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -15,7 +16,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.Collections;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -34,18 +34,26 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String token = header.substring(7);
             try {
                 if (jwtTokenProvider.validateToken(token)) {
-                        String userId = jwtTokenProvider.getUserIdFromToken(token);
-                        java.util.List<String> roles = jwtTokenProvider.getRolesFromToken(token);
-                        java.util.List<SimpleGrantedAuthority> authorities = new java.util.ArrayList<>();
-                        for (String r : roles) {
-                        authorities.add(new SimpleGrantedAuthority(r));
+                    String userId = jwtTokenProvider.getUserIdFromToken(token);
+                    java.util.List<String> roles = jwtTokenProvider.getRolesFromToken(token);
+                    java.util.List<SimpleGrantedAuthority> authorities = new java.util.ArrayList<>();
+                    if (roles != null) {
+                        for (String role : roles) {
+                            if (role != null && !role.isBlank()) {
+                                authorities.add(new SimpleGrantedAuthority(role));
+                            }
                         }
-                        UsernamePasswordAuthenticationToken auth =
+                    }
+                    UsernamePasswordAuthenticationToken auth =
                             new UsernamePasswordAuthenticationToken(userId, null, authorities);
-                        SecurityContextHolder.getContext().setAuthentication(auth);
+                    auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                } else {
+                    SecurityContextHolder.clearContext();
                 }
             } catch (Exception e) {
                 logger.debug("JWT validation failed: {}", e.getMessage());
+                SecurityContextHolder.clearContext();
             }
         }
 

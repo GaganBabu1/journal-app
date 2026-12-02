@@ -159,4 +159,42 @@ describe('ReflectionsPage', () => {
 
 		expect(await screen.findByRole('alert')).toHaveTextContent('No entries found in this date range.');
 	});
+
+	it.each([
+		[429, 'Too many requests. Please wait a moment and try again.'],
+		[502, "The AI provider couldn't process this request. Please try again."],
+		[504, 'The AI provider took too long to respond. Please try a shorter date range.'],
+	])('shows the specific generation message for HTTP %s', async (status, message) => {
+		const user = userEvent.setup();
+		mockGenerate.mockRejectedValue({ response: { status } });
+		render(<ReflectionsPage />);
+
+		await user.click(screen.getByRole('checkbox'));
+		await user.click(screen.getByRole('button', { name: 'Generate reflection' }));
+
+		expect(await screen.findByRole('alert')).toHaveTextContent(message);
+	});
+
+	it.each([
+		[429, 'Too many requests. Please wait a moment and try again.'],
+		[502, "The AI provider couldn't process this request. Please try again."],
+		[504, 'The AI provider took too long to respond. Please try a shorter date range.'],
+	])('shows the specific save message for HTTP %s', async (status, message) => {
+		const user = userEvent.setup();
+		mockGenerate.mockResolvedValue({
+			summary: 'A thoughtful week.',
+			themes: ['Growth'],
+			prompts: ['What felt meaningful?'],
+			entryCount: 1,
+		});
+		mockSave.mockRejectedValue({ response: { status } });
+		render(<ReflectionsPage />);
+
+		await user.click(screen.getByRole('checkbox'));
+		await user.click(screen.getByRole('button', { name: 'Generate reflection' }));
+		await screen.findByRole('heading', { name: 'Review and edit' });
+		await user.click(screen.getByRole('button', { name: 'Save reflection' }));
+
+		expect(await screen.findByRole('alert')).toHaveTextContent(message);
+	});
 });

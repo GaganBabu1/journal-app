@@ -89,13 +89,23 @@ public class AiReflectionService {
     }
 
     public ReflectionResponse save(String userId, ReflectionSaveRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("A reflection is required.");
+        }
         validateDateRange(request.startDate(), request.endDate());
+
+        String summary = request.summary();
+        if (summary == null || summary.isBlank() || summary.length() > 5000) {
+            throw new IllegalArgumentException("Summary must contain 1 to 5000 characters.");
+        }
+        validateReflectionItems(request.themes(), "Themes");
+        validateReflectionItems(request.prompts(), "Prompts");
 
         Reflection reflection = new Reflection();
         reflection.setUserId(userId);
         reflection.setStartDate(request.startDate());
         reflection.setEndDate(request.endDate());
-        reflection.setSummary(request.summary().trim());
+        reflection.setSummary(summary.trim());
         reflection.setThemes(List.copyOf(request.themes()));
         reflection.setPrompts(List.copyOf(request.prompts()));
         reflection.setCreatedAt(Instant.now());
@@ -134,6 +144,15 @@ public class AiReflectionService {
 
     private static int length(String value) {
         return value == null ? 0 : value.length();
+    }
+
+    private static void validateReflectionItems(List<String> items, String label) {
+        if (items == null || items.size() > 10) {
+            throw new IllegalArgumentException(label + " must contain no more than 10 items.");
+        }
+        if (items.stream().anyMatch(item -> item == null || item.isBlank() || item.length() > 500)) {
+            throw new IllegalArgumentException(label + " items must contain 1 to 500 characters.");
+        }
     }
 
     private static ReflectionResponse toResponse(Reflection reflection) {

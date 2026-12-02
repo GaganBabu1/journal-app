@@ -168,6 +168,30 @@ class AiReflectionServiceTest {
     }
 
     @Test
+    void saveRejectsNullListsAndOversizedContentBeforePersistence() {
+        ReflectionSaveRequest nullThemes = new ReflectionSaveRequest(
+                LocalDate.of(2026, 1, 1),
+                LocalDate.of(2026, 1, 7),
+                "A summary",
+                null,
+                List.of("Prompt")
+        );
+        ReflectionSaveRequest oversizedSummary = new ReflectionSaveRequest(
+                LocalDate.of(2026, 1, 1),
+                LocalDate.of(2026, 1, 7),
+                "x".repeat(5001),
+                List.of("Theme"),
+                List.of("Prompt")
+        );
+
+        assertThatThrownBy(() -> service.save("user-a", nullThemes))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.save("user-a", oversizedSummary))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(reflectionRepository, never()).save(any(Reflection.class));
+    }
+
+    @Test
     void listsSavedReflectionsForAuthenticatedUserNewestFirst() {
         Reflection reflection = new Reflection();
         reflection.setId(new ObjectId());

@@ -2,6 +2,8 @@ package com.example.journalApp.controller;
 
 import com.example.journalApp.entity.User;
 import com.example.journalApp.service.AuthService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -11,8 +13,9 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/auth")
-@CrossOrigin(origins = "*")
 public class AuthController {
+
+    private static final Logger logger = LoggerFactory.getLogger(AuthController.class);
 
     @Autowired
     private AuthService authService;
@@ -32,8 +35,9 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.CREATED).body(resp);
 
         } catch (Exception e) {
+            logger.error("Registration request failed", e);
             Map<String, String> error = new HashMap<>();
-            error.put("error", e.getMessage());
+            error.put("error", "Registration failed.");
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
         }
     }
@@ -54,8 +58,9 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.OK).body(resp);
 
         } catch (Exception e) {
+            logger.error("Login request failed", e);
             Map<String, String> error = new HashMap<>();
-            error.put("error", e.getMessage());
+            error.put("error", "Invalid email or password.");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
         }
     }
