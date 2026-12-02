@@ -1,170 +1,67 @@
-# Journal App 📔
+# JournalFlow
 
-Simple journal app where you can write entries, save them, and come back later to read. Made it to learn Spring Boot + MongoDB + React. Add your thoughts, edit anytime, delete if you want!
+A distraction-free, privacy-first journaling web application built with **Java 21, Spring Boot 4, MongoDB, and React 18**, featuring a "Warm Archival Paper" editorial UI and user-triggered AI reflections.
 
-## What's Inside 📚
+> **Deployment Note:** Previously deployed on AWS EC2 (Docker) and Vercel. Currently configured for local execution via Docker Compose or Maven/Vite.
 
-Core Features:
+## Screenshots
+![Dashboard Preview](./journalApp/frontend/public/Screenshots/JournalFlow-dashboard.png)
+![Reflection Preview](./journalApp/frontend/public/Screenshots/JournalFlow-ai-reflection.png)
+![Saved Reflections](./journalApp/frontend/public/Screenshots/JournalFlow-saved-ai-reflection.png)
 
-- Create journal entries with title and content
-- Read all your entries
-- Edit existing entries
-- Delete entries you don't need
-- Search entries (searching for specific posts)
-- User login/signup (secure with JWT tokens)
-- Each entry gets a timestamp automatically
+## Tech Stack
+- **Backend:** Java 21, Spring Boot 4, Spring Security (JWT), MongoDB, Maven
+- **Frontend:** React 18, Vite, React Router, Axios
+- **AI Provider:** Groq (`openai/gpt-oss-120b`) via an abstract `AiReflectionProvider`
+- **DevOps & Testing:** Docker, Docker Compose, GitHub Actions, JUnit 5 / MockMvc, Vitest
 
-## Tech I Used 🔧
+## Key Engineering Highlights
+- **Authentication & Authorization:** Stateless JWT security with fail-fast startup validation (requires a ≥64-byte `JWT_SECRET`). All journal and reflection endpoints derive the user ID strictly from Spring Security's `Authentication` context to prevent IDORs.
+- **Privacy-First AI Reflections:** 
+  - User-triggered only; requires explicit consent acknowledgment before sending text.
+  - Stateless generation (`POST /api/reflections/generate`) returns an editable preview before saving (`POST /api/reflections`).
+  - Strips account PII and enforces hard data-minimization caps (max 30 entries / 15,000 characters per request).
+  - Maps AI provider errors and timeouts cleanly to HTTP `502` and `504`.
+- **Rate Limiting:** Bounded, in-memory sliding-window rate limiter protecting `/api/v1/auth/*` (10 req/min per IP) and `/api/reflections/generate` (5 req/hour per user).
 
-**Backend:**
-- Spring Boot 4.0 (Java)
-- MongoDB (stores all entries)
-- JWT Tokens (for security)
-- Maven (building)
+## Core API Endpoints
+| Method | Endpoint | Description | Auth Required |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/health-check` | Public health check endpoint | No |
+| `POST` | `/api/v1/auth/register` | Register a new user | No |
+| `POST` | `/api/v1/auth/login` | Authenticate and receive JWT | No |
+| `GET` / `POST` / `PUT` / `DELETE` | `/api/v1/journals/**` | Scoped CRUD for journal entries | Yes |
+| `POST` | `/api/reflections/generate` | Generate stateless AI reflection preview | Yes |
+| `POST` / `GET` | `/api/reflections` | Save or list saved reflections | Yes |
 
-**Frontend :**
-- React 18+
-- Vite
-- React Router
-- Axios 
+## Running Locally
 
-## How to Run It 🚀
+### 1. Environment Variables
+Create a `.env` file in the root directory (or set these in your shell):
+```env
+MONGO_URI=mongodb://localhost:27017/journalflow
+JWT_SECRET=your_64_byte_or_longer_random_secret_here
+APP_CORS_ALLOWED_ORIGINS=http://localhost:5173
+AI_API_KEY=your_groq_api_key_here
+AI_MODEL=openai/gpt-oss-120b
 
-### Backend Setup
+### 2. Run with Docker Compose
+docker compose up --build
 
-Clone the repo:
-```bash
-git clone https://github.com/yourusername/journal-app.git
-cd journalApp
-```
-
-Setup MongoDB locally or use MongoDB Atlas cloud:
-
-If local MongoDB:
-```bash
-mongod
-```
-
-# OR MongoDB Atlas (Cloud) - Use this for production
-spring.data.mongodb.uri=mongodb+srv://${MONGO_USER}:${MONGO_PASS}@cluster.mongodb.net/journaldb
-
-Update `application.properties` with your MongoDB details:
-```properties
-spring.data.mongodb.host=localhost
-spring.data.mongodb.port=27017
-spring.data.mongodb.database=journaldb
-```
-
-Run backend:
-```bash
-mvn clean install
+#### 3. Run Manually (Backend + Frontend)
+cd backend
 mvn spring-boot:run
-```
 
-Server runs on: `http://localhost:8080`
-
-Test it:
-```bash
-curl http://localhost:8080/health-check
-```
-Response: `ok`
-
-### Frontend Setup:
-```bash
+### Frontend
 cd frontend
 npm install
-npm start
-```
+npm run dev
 
-Runs on: `http://localhost:3000`
+### Run Tests
+# Backend unit & integration tests (uses mocked AiReflectionProvider)
+mvn test
 
-## API Endpoints
-
-These are the endpoints I built:
-
-**Login/Register:**
-- `POST /api/v1/auth/login` - Login with email and password, get JWT token back
-- `POST /api/v1/auth/register` - Create new account
-
-**Journal Entries:**
-- `GET /api/v1/journals` - Get all your entries
-- `GET /api/v1/journals/:id` - Get one specific entry
-- `POST /api/v1/journals` - Create new entry
-- `PUT /api/v1/journals/:id` - Edit an entry
-- `DELETE /api/v1/journals/:id` - Delete an entry
-- `GET /api/v1/journals/search?query=word` - Search entries
-
-All requests need: `Authorization: Bearer <YOUR_JWT_TOKEN>` in header
-
-## Database Schema 📊
-
-**Journal Entry:**
-```
-{
-  id: ObjectId,
-  title: "My heading",
-  content: "What I wrote",
-  userId: "who wrote it",
-  date: "2024-05-04T10:30:00",
-  createdAt: "when created"
-}
-```
-
-**User:**
-```
-{
-  id: ObjectId,
-  name: "User name",
-  email: "email@example.com",
-  password: "encrypted",
-  createdAt: "when joined"
-}
-```
-
-## Project Structure 📂
-
-```
-journalApp/
-├── src/main/java/com/example/journalApp/
-│   ├── controller/     → API endpoints
-│   ├── service/        → Business logic
-│   ├── repository/     → Database queries
-│   ├── entity/         → Database models
-│   ├── config/         → Configuration
-│   └── exception/      → Custom error handling
-└── src/main/resources/
-    └── application.properties
-
-frontend/
-├── src/components/     → React pages
-├── src/services/       → API calls
-├── App.jsx
-└── main.jsx
-```
-
-## What I Learned 💡
-
-- How to build REST APIs with Spring Boot
-- Controllers → Services → Repository pattern (separation of concerns)
-- MongoDB document storage (NoSQL)
-- JWT tokens for authentication (security)
-- Exception handling - what happens when things go wrong
-- How to connect frontend to backend (making API calls)
-- Request/Response objects (DTOs)
-- How to structure a backend project properly
-
-## Future Enhancements 🚀
-
-- Tags and categories for entries
-- Share entries with specific people
-- Export entries as PDF
-- Dark mode toggle
-- Mobile app (React Native)
-- Email backup feature
-
-## Author
-
-Gagan Babu
-
-GitHub: [@GaganBabu1](https://github.com/GaganBabu1)  
+# Frontend build & component tests
+npm run build
+npm test
 
