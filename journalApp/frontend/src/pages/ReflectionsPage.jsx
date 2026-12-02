@@ -5,6 +5,19 @@ import '../styles/workspace.css';
 
 const HISTORY_PAGE_SIZE = 10;
 
+function getReflectionErrorMessage(error, fallback) {
+	switch (error?.response?.status) {
+		case 429:
+			return 'Too many requests. Please wait a moment and try again.';
+		case 502:
+			return "The AI provider couldn't process this request. Please try again.";
+		case 504:
+			return 'The AI provider took too long to respond. Please try a shorter date range.';
+		default:
+			return getErrorMessage(error, fallback);
+	}
+}
+
 function formatLocalDate(date) {
 	const year = date.getFullYear();
 	const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -92,7 +105,7 @@ export default function ReflectionsPage() {
 				entryCount: result.entryCount,
 			});
 		} catch (requestError) {
-			setError(getErrorMessage(requestError, 'Could not generate a reflection. Please try again.'));
+			setError(getReflectionErrorMessage(requestError, 'Could not generate a reflection. Please try again.'));
 		} finally {
 			setLoading(false);
 		}
@@ -118,7 +131,7 @@ export default function ReflectionsPage() {
 			setDraft(null);
 			await loadSavedReflections();
 		} catch (requestError) {
-			setError(getErrorMessage(requestError, 'Could not save this reflection. Please try again.'));
+			setError(getReflectionErrorMessage(requestError, 'Could not save this reflection. Please try again.'));
 		} finally {
 			setSaving(false);
 		}

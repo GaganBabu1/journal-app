@@ -2,11 +2,11 @@ package com.example.journalApp.controller;
 
 import com.example.journalApp.entity.JournalEntry;
 import com.example.journalApp.service.JournalEntryService;
-import com.example.journalApp.util.JwtTokenProvider;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,7 +19,6 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/v1/journals")
-@CrossOrigin(origins = "*")
 public class JournalEntryController {
 
     private static final Logger logger = LoggerFactory.getLogger(JournalEntryController.class);
@@ -27,30 +26,19 @@ public class JournalEntryController {
     @Autowired
     private JournalEntryService journalEntryService;
 
-    @Autowired
-    private JwtTokenProvider jwtTokenProvider;
-
-    private String extractUserIdFromToken(String authHeader) {
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            String token = authHeader.substring(7);
-            try {
-                return jwtTokenProvider.getUserIdFromToken(token);
-            } catch (Exception e) {
-                logger.error("Error extracting userId from token", e);
-            }
-        }
-        return null;
+    private static String authenticatedUserId(Authentication authentication) {
+        return authentication == null ? null : authentication.getName();
     }
 
         @GetMapping
         public ResponseEntity<?> getAllEntries(
-            @RequestHeader(value = "Authorization", required = false) String token,
+            Authentication authentication,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "20") int size,
             @RequestParam(value = "q", required = false) String q
         ) {
         try {
-            String userId = extractUserIdFromToken(token);
+            String userId = authenticatedUserId(authentication);
             if (userId == null) {
                 logger.warn("Unauthorized: No valid token provided");
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -92,16 +80,16 @@ public class JournalEntryController {
         } catch (Exception e) {
             logger.error("Error fetching entries", e);
             Map<String, String> error = new HashMap<>();
-            error.put("error", e.getMessage());
+            error.put("error", "An unexpected error occurred.");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
         }
     }
 
     @PostMapping
-    public ResponseEntity<?> createEntry(@jakarta.validation.Valid @RequestBody com.example.journalApp.dto.JournalEntryDTO myJournalDto, 
-                                          @RequestHeader(value = "Authorization", required = false) String token) {
+    public ResponseEntity<?> createEntry(@jakarta.validation.Valid @RequestBody com.example.journalApp.dto.JournalEntryDTO myJournalDto,
+                                          Authentication authentication) {
         try {
-            String userId = extractUserIdFromToken(token);
+            String userId = authenticatedUserId(authentication);
             if (userId == null) {
                 logger.warn("Unauthorized: No valid token provided for entry creation");
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -129,16 +117,15 @@ public class JournalEntryController {
         } catch (Exception e) {
             logger.error("Error creating entry", e);
             Map<String, String> error = new HashMap<>();
-            error.put("error", e.getMessage());
+            error.put("error", "An unexpected error occurred.");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
         }
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getJournalEntryById(@PathVariable ObjectId id, 
-                                                  @RequestHeader(value = "Authorization", required = false) String token) {
+    public ResponseEntity<?> getJournalEntryById(@PathVariable ObjectId id, Authentication authentication) {
         try {
-            String userId = extractUserIdFromToken(token);
+            String userId = authenticatedUserId(authentication);
             if (userId == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Unauthorized: No valid token provided"));
@@ -173,16 +160,16 @@ public class JournalEntryController {
         } catch (Exception e) {
             logger.error("Error fetching entry", e);
             Map<String, String> error = new HashMap<>();
-            error.put("error", e.getMessage());
+            error.put("error", "An unexpected error occurred.");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
         }
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteJournalEntryById(@PathVariable ObjectId id, 
-                                                     @RequestHeader(value = "Authorization", required = false) String token) {
+                                                     Authentication authentication) {
         try {
-            String userId = extractUserIdFromToken(token);
+            String userId = authenticatedUserId(authentication);
             if (userId == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Unauthorized: No valid token provided"));
@@ -212,14 +199,22 @@ public class JournalEntryController {
         } catch (Exception e) {
             logger.error("Error deleting entry", e);
             Map<String, String> error = new HashMap<>();
-            error.put("error", e.getMessage());
+            error.put("error", "An unexpected error occurred.");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
         }
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateJournalEntryById(@PathVariable ObjectId id, @jakarta.validation.Valid @RequestBody com.example.journalApp.dto.JournalEntryDTO newJournal, @RequestHeader("Authorization") String token) {
+    public ResponseEntity<?> updateJournalEntryById(@PathVariable ObjectId id,
+            @jakarta.validation.Valid @RequestBody com.example.journalApp.dto.JournalEntryDTO newJournal,
+            Authentication authentication) {
         try {
+            String userId = authenticatedUserId(authentication);
+            if (userId == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("error", "Unauthorized: No valid authentication provided"));
+            }
+
             Optional<JournalEntry> optionalEntry = journalEntryService.findById(id);
             if (!optionalEntry.isPresent()) {
                 Map<String, String> error = new HashMap<>();
@@ -228,6 +223,11 @@ public class JournalEntryController {
             }
 
             JournalEntry old = optionalEntry.get();
+            if (!userId.equals(old.getUserId())) {
+                logger.warn("User {} attempted to update entry {} owned by {}", userId, id, old.getUserId());
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("error", "Access denied: Entry belongs to another user"));
+            }
 
             if (newJournal.getTitle() != null && !newJournal.getTitle().isEmpty()) {
                 old.setTitle(newJournal.getTitle());
@@ -251,8 +251,9 @@ public class JournalEntryController {
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {
+            logger.error("Error updating entry", e);
             Map<String, String> error = new HashMap<>();
-            error.put("error", e.getMessage());
+            error.put("error", "An unexpected error occurred.");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
         }
     }

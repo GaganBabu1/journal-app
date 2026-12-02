@@ -14,7 +14,9 @@ import java.util.ArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
 
 @ExtendWith(MockitoExtension.class)
 public class AuthControllerTest {
@@ -69,5 +71,32 @@ public class AuthControllerTest {
                 assertThat(respEntity.getStatusCode().value()).isEqualTo(200);
                 var body = respEntity.getBody();
                 assertThat(body).isNotNull();
+        }
+
+        @Test
+        public void loginDoesNotExposeAuthenticationExceptionDetails() throws Exception {
+                when(authService.login(anyString(), anyString()))
+                        .thenThrow(new IllegalStateException("database connection details"));
+
+                var response = authController.login(new com.example.journalApp.dto.LoginRequest());
+
+                assertThat(response.getStatusCode().value()).isEqualTo(401);
+                assertThat(response.getBody()).extracting("error").isEqualTo("Invalid email or password.");
+        }
+
+        @Test
+        public void registerDoesNotExposeServiceExceptionDetails() throws Exception {
+                doThrow(new IllegalStateException("database connection details"))
+                        .when(authService).register(anyString(), anyString(), anyString());
+                com.example.journalApp.dto.RegisterRequest request = new com.example.journalApp.dto.RegisterRequest();
+                request.setName("Test User");
+                request.setEmail("test@example.com");
+                request.setPassword("Pass1234");
+
+                var response = authController.register(request);
+
+                assertThat(response.getStatusCode().value()).isEqualTo(400);
+                assertThat(response.getBody()).extracting("error").isEqualTo("Registration failed.");
+                verify(authService).register(anyString(), anyString(), anyString());
         }
 }

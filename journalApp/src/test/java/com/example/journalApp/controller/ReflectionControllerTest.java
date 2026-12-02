@@ -19,6 +19,7 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -165,6 +166,48 @@ class ReflectionControllerTest {
     }
 
     @Test
+    void invalidSavePayloadReturnsBadRequestBeforeCallingService() throws Exception {
+        mockMvc.perform(post("/api/reflections")
+                        .principal(authenticatedUser("user-a"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "startDate": "2026-01-01",
+                                  "endDate": "2026-01-07",
+                                  "summary": " ",
+                                  "themes": [" "],
+                                  "prompts": ["A prompt"]
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Request validation failed."));
+
+        verify(service, never()).save(any(), any());
+    }
+
+    @Test
+    void oversizedReflectionFieldsReturnBadRequest() throws Exception {
+        String request = """
+                {
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-01-07",
+                  "summary": "%s",
+                  "themes": ["Growth"],
+                  "prompts": ["What felt meaningful?"]
+                }
+                """.formatted("x".repeat(5001));
+
+        mockMvc.perform(post("/api/reflections")
+                        .principal(authenticatedUser("user-a"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Request validation failed."));
+
+        verify(service, never()).save(any(), any());
+    }
+
+    @Test
     void providerTimeoutReturnsGatewayTimeout() throws Exception {
         when(service.generate(eq("user-a"), any()))
                 .thenThrow(new AiProviderTimeoutException("timeout", null));
@@ -188,6 +231,18 @@ class ReflectionControllerTest {
                         .content(validRequest()))
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.error").value("AI provider request failed."));
+    }
+
+    @Test
+    void unexpectedServerErrorDoesNotExposeExceptionMessage() throws Exception {
+        when(service.generate(eq("user-a"), any())).thenThrow(new IllegalStateException("private detail"));
+
+        mockMvc.perform(post("/api/reflections/generate")
+                        .principal(authenticatedUser("user-a"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validRequest()))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.error").value("An unexpected error occurred."));
     }
 
     private static UsernamePasswordAuthenticationToken authenticatedUser(String userId) {

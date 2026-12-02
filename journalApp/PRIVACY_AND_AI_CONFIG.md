@@ -13,6 +13,8 @@ The reflection provider uses an OpenAI-compatible chat-completions API. Configur
 
 The backend maps these variables to `ai.reflection.*` properties in `application.properties`. Never commit an API key to source control. Restart the backend after changing environment variables.
 
+The backend also requires `JWT_SECRET` to be set to a unique secret of at least 64 UTF-8 bytes; startup fails if it is missing or too short. Set `APP_CORS_ALLOWED_ORIGINS` to a comma-separated list of exact frontend origins. Rate limits default to 10 authentication requests per IP per minute and 5 reflection generations per authenticated user per hour. Their settings can be changed with `AUTH_RATE_LIMIT_REQUESTS`, `AUTH_RATE_LIMIT_WINDOW`, `REFLECTION_RATE_LIMIT_REQUESTS`, and `REFLECTION_RATE_LIMIT_WINDOW`. The in-memory limiter defaults to 10,000 tracked keys, enforces a 20,000-key maximum, and is per application instance. Only set `APP_RATE_LIMIT_TRUSTED_PROXIES` to exact proxy IP addresses when requests actually arrive through those trusted proxies; otherwise forwarded headers are ignored.
+
 ## Data sent to the provider
 
 Generation is explicit and requires the user to accept the privacy disclosure in the UI. Only the authenticated user's entries whose journal dates fall within the selected inclusive date range are considered. For each selected entry, the provider receives its date, title, and text. User IDs, account details, and unrelated entries are not sent.

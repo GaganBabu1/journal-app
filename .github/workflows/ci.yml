@@ -76,13 +76,32 @@ jobs:
           username: ubuntu
           key: ${{ secrets.AWS_PRIVATE_KEY }}
           port: 22
-          envs: MONGO_URI
+          envs: MONGO_URI,JWT_SECRET,APP_CORS_ALLOWED_ORIGINS,AI_API_KEY,AI_MODEL
           script: |
             cd ~/journal-app
             git pull origin main --ff-only
-            export MONGO_URI=$MONGO_URI
-            echo "MONGO_URI=$MONGO_URI" > .env
+            umask 077
+            printf 'MONGO_URI=%s\nJWT_SECRET=%s\nAPP_CORS_ALLOWED_ORIGINS=%s\nAI_API_KEY=%s\nAI_MODEL=%s\n' \
+              "$MONGO_URI" "$JWT_SECRET" "$APP_CORS_ALLOWED_ORIGINS" "$AI_API_KEY" "$AI_MODEL" > .env
             docker compose up -d --build
+            healthy=0
+            for attempt in $(seq 1 12); do
+              if curl --fail --silent http://localhost:8080/health-check >/dev/null 2>&1; then
+                healthy=1
+                break
+              fi
+              echo "Health check attempt $attempt/12 failed; waiting 5 seconds."
+              sleep 5
+            done
+            if [ "$healthy" -ne 1 ]; then
+              echo "Backend did not become healthy within 60 seconds."
+              docker compose logs --tail=50 journal-backend
+              exit 1
+            fi
             docker image prune -f
         env:
           MONGO_URI: ${{ secrets.MONGO_URI }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          APP_CORS_ALLOWED_ORIGINS: ${{ vars.APP_CORS_ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:3000,https://journal-app-gold-chi.vercel.app' }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_MODEL: ${{ vars.AI_MODEL || 'gpt-4o-mini' }}
