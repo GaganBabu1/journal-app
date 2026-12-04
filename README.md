@@ -2,6 +2,8 @@
 
 A distraction-free, privacy-first journaling web application built with **Java 21, Spring Boot 4, MongoDB, and React 18**, featuring a "Warm Archival Paper" editorial UI and user-triggered AI reflections.
 
+**Topics:** Journaling, privacy-first writing, AI reflections, Java, Spring Boot, MongoDB, React, JWT authentication, Docker
+
 > **Deployment Note:** Previously deployed on AWS EC2 (Docker) and Vercel. Currently configured for local execution via Docker Compose or Maven/Vite.
 
 ## Screenshots
@@ -16,7 +18,8 @@ A distraction-free, privacy-first journaling web application built with **Java 2
 - **DevOps & Testing:** Docker, Docker Compose, GitHub Actions, JUnit 5 / MockMvc, Vitest
 
 ## Key Engineering Highlights
-- **Authentication & Authorization:** Stateless JWT security with fail-fast startup validation (requires a ≥64-byte `JWT_SECRET`). All journal and reflection endpoints derive the user ID strictly from Spring Security's `Authentication` context to prevent IDORs.
+- **Authentication & Authorization:** Stateless JWT security signed with HS512 and passwords hashed with BCrypt. Startup validation requires a ≥64-byte `JWT_SECRET`. All journal and reflection endpoints derive the user ID strictly from Spring Security's `Authentication` context to prevent IDORs.
+- **Docker runtime:** A multi-stage build separates Maven compilation from the Java 21 runtime image; Docker Compose limits the backend to 700 MB, with the JVM configured to use up to 75% of container memory.
 - **Privacy-First AI Reflections:** 
   - User-triggered only; requires explicit consent acknowledgment before sending text.
   - Stateless generation (`POST /api/reflections/generate`) returns an editable preview before saving (`POST /api/reflections`).
@@ -30,7 +33,8 @@ A distraction-free, privacy-first journaling web application built with **Java 2
 | `GET` | `/health-check` | Public health check endpoint | No |
 | `POST` | `/api/v1/auth/register` | Register a new user | No |
 | `POST` | `/api/v1/auth/login` | Authenticate and receive JWT | No |
-| `GET` / `POST` / `PUT` / `DELETE` | `/api/v1/journals/**` | Scoped CRUD for journal entries | Yes |
+| `GET` | `/api/v1/journals?page=0&size=20&q={query}` | List journal entries with pagination; optional `q` searches titles and content. Returns pagination metadata (`page`, `size`, `totalElements`, `totalPages`). | Yes |
+| `POST` / `PUT` / `DELETE` | `/api/v1/journals/**` | Create, update, or delete journal entries | Yes |
 | `POST` | `/api/reflections/generate` | Generate stateless AI reflection preview | Yes |
 | `POST` / `GET` | `/api/reflections` | Save or list saved reflections | Yes |
 
